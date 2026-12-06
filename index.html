@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Survival Arena Prototype</title>
+  <style>
+    body {
+      margin: 0;
+      background: #0b0f17;
+      color: #fff;
+      font-family: system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    canvas {
+      background: #121a26;
+      border: 2px solid #4cadd0;
+      border-radius: 10px;
+    }
+    .hud {
+      margin-bottom: 10px;
+      display: flex;
+      gap: 20px;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <span>الزمن: <strong id="time">0.0s</strong></span>
+    <span>التحكم: A/D أو الأسهم للحركة | W / Space / Up للقفز (قفزة مزدوجة)</span>
+  </div>
+  <canvas id="game" width="800" height="460"></canvas>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const timeEl = document.getElementById("time");
+
+    const keys = {};
+    window.addEventListener("keydown", e => keys[e.code] = true);
+    window.addEventListener("keyup", e => keys[e.code] = false);
+
+    let player, platforms, startTime, gameOver, jumpPressed;
+
+    function resetGame() {
+      player = {
+        x: 380,
+        y: 120,
+        w: 28,
+        h: 28,
+        vx: 0,
+        vy: 0,
+        jumpsLeft: 2,
+        color: "#4cadd0"
+      };
+
+      platforms = [];
+      const cols = 6, rows = 3;
+      const startX = 110, startY = 230, gapX = 105, gapY = 75;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          platforms.push({
+            x: startX + c * gapX,
+            y: startY + r * gapY,
+            w: 85,
+            h: 16,
+            touched: false,
+            timer: 0,
+            maxTimer: 1.1,
+            gone: false
+          });
+        }
+      }
+
+      startTime = performance.now();
+      gameOver = false;
+      jumpPressed = false;
+    }
+
+    let lastFrame = performance.now();
+    resetGame();
+
+    function update(dt) {
+      if (gameOver) return;
+
+      const elapsed = (performance.now() - startTime) / 1000;
+      timeEl.textContent = elapsed.toFixed(1) + "s";
+
+      const moveLeft = keys["ArrowLeft"] || keys["KeyA"];
+      const moveRight = keys["ArrowRight"] || keys["KeyD"];
+      const jumpKey = keys["Space"] || keys["ArrowUp"] || keys["KeyW"];
+
+      const speed = 280;
+      if (moveLeft && !moveRight) player.vx = -speed;
+      else if (moveRight && !moveLeft) player.vx = speed;
+      else player.vx *= Math.pow(0.001, dt);
+
+      if (jumpKey && !jumpPressed && player.jumpsLeft > 0) {
+        player.vy = -440;
+        player.jumpsLeft--;
+        jumpPressed = true;
+      }
+      if (!jumpKey) jumpPressed = false;
+
+      player.vy += 1150 * dt;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+
+      if (player.x < 0) player.x = 0;
+      if (player.x + player.w > canvas.width) player.x = canvas.width - player.w;
+
+      for (const p of platforms) {
+        if (p.gone) continue;
+
+        if (p.touched) {
+          p.timer += dt;
+          if (p.timer >= p.maxTimer) {
+            p.gone = true;
+          }
+        }
+
+        const withinX = player.x + player.w > p.x && player.x < p.x + p.w;
+        const landing = player.vy >= 0 &&
+                        player.y + player.h >= p.y &&
+                        player.y + player.h <= p.y + p.h + player.vy * dt + 4;
+
+        if (withinX && landing) {
+          player.y = p.y - player.h;
+          player.vy = 0;
+          player.jumpsLeft = 2;
+          p.touched = true;
+        }
+      }
+
+      if (player.y > canvas.height + 40) {
+        gameOver = true;
+        setTimeout(resetGame, 900);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (const p of platforms) {
+        if (p.gone) continue;
+        let ratio = p.touched ? Math.max(0, 1 - p.timer / p.maxTimer) : 1;
+        ctx.fillStyle = p.touched
+          ? `rgba(255, 110, 90, ${0.35 + 0.65 * ratio})`
+          : "#2b3d54";
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+
+        if (p.touched) {
+          ctx.fillStyle = "#ff6e5a";
+          ctx.fillRect(p.x, p.y + p.h - 4, p.w * ratio, 4);
+        }
+      }
+
+      ctx.fillStyle = player.color;
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+
+      if (gameOver) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 28px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText("سقطت! جولة جديدة...", canvas.width / 2, canvas.height / 2);
+      }
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
