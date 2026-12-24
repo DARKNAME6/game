@@ -2,265 +2,1592 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <title>Goober Survival Arena</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>امونتي | Pair Hunt</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --bg-outer: #120f17;
+      --bg-panel: #211c17;
+      --border-subtle: #332c24;
+      --card-back-base: #302a24;
+      --card-front-base: #1b1713;
+      --gold: #f4c84c;
+      --gold-muted: #c8a64d;
+      --gold-glow: rgba(244, 200, 76, 0.35);
+      --pink: #ff5fa2;
+      --cyan: #38e0ff;
+      --you-tint: #47413b;
+      --them-tint: #433923;
+      --text-main: #f3efe9;
+      --text-muted: #a69c8e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
       margin: 0;
-      background: #090d14;
-      color: #fff;
-      font-family: system-ui, sans-serif;
-      display: flex;
-      flex-direction: column;
+      min-height: 100vh;
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(255, 95, 162, 0.16) 0%, transparent 40%),
+        radial-gradient(circle at 88% 12%, rgba(56, 224, 255, 0.15) 0%, transparent 42%),
+        radial-gradient(circle at 50% 0%, rgba(244, 200, 76, 0.14) 0%, transparent 50%),
+        linear-gradient(160deg, #16111d 0%, #141112 52%, #11151d 100%);
+      color: var(--text-main);
+      padding: 16px 12px 28px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Subtle floating gaming glow orbs */
+    .bg-orb {
+      position: fixed;
+      border-radius: 999px;
+      filter: blur(75px);
+      opacity: 0.22;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatOrb 12s ease-in-out infinite alternate;
+    }
+    .bg-orb.one {
+      width: 260px;
+      height: 260px;
+      background: var(--pink);
+      top: -60px;
+      right: -40px;
+    }
+    .bg-orb.two {
+      width: 290px;
+      height: 290px;
+      background: var(--cyan);
+      bottom: -80px;
+      left: -60px;
+      animation-delay: -5s;
+    }
+    .bg-orb.three {
+      width: 220px;
+      height: 220px;
+      background: var(--gold);
+      top: 40%;
+      left: 50%;
+      transform: translateX(-50%);
+      opacity: 0.1;
+      animation-duration: 15s;
+    }
+
+    @keyframes floatOrb {
+      from { transform: translateY(0) scale(1); }
+      to { transform: translateY(22px) scale(1.08); }
+    }
+
+    /* Amonty Brand Header */
+    .brand-title {
+      font-weight: 900;
+      letter-spacing: 0.01em;
+      background: linear-gradient(90deg, #f4c84c 0%, #ff79b4 48%, #5ce6ff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 18px rgba(244, 200, 76, 0.35));
+    }
+
+    .brand-badge {
+      display: inline-flex;
       align-items: center;
+      gap: 10px;
+      padding: 8px 22px;
+      border-radius: 999px;
+      background: rgba(27, 22, 30, 0.78);
+      border: 1px solid rgba(244, 200, 76, 0.35);
+      box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.45),
+        0 0 24px rgba(255, 95, 162, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+    }
+
+    .app-layout {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 470px) minmax(0, 360px);
+      gap: 20px;
+      align-items: start;
       justify-content: center;
-      height: 100vh;
+    }
+
+    @media (max-width: 880px) {
+      .app-layout {
+        grid-template-columns: minmax(0, 470px);
+      }
+    }
+
+    .game-shell {
+      width: 100%;
+      background: linear-gradient(180deg, #25201b 0%, var(--bg-panel) 100%);
+      border: 1px solid rgba(244, 200, 76, 0.2);
+      border-radius: 26px;
+      padding: 18px 18px 18px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.58),
+        0 0 36px rgba(244, 200, 76, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      position: relative;
       overflow: hidden;
     }
-    canvas {
-      background: radial-gradient(circle at center, #162233 0%, #0d141f 100%);
-      border: 2px solid #4cadd0;
-      border-radius: 14px;
-      box-shadow: 0 0 30px rgba(76, 173, 208, 0.15);
-    }
-    .hud {
-      margin-bottom: 10px;
+
+    .chat-shell {
+      width: 100%;
+      background: linear-gradient(180deg, #201a24 0%, #19151d 100%);
+      border: 1px solid rgba(255, 95, 162, 0.25);
+      border-radius: 26px;
+      padding: 16px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.55),
+        0 0 32px rgba(56, 224, 255, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
       display: flex;
-      gap: 25px;
-      font-size: 15px;
-      background: rgba(255, 255, 255, 0.05);
-      padding: 8px 18px;
+      flex-direction: column;
+      height: 615px;
+    }
+
+    @media (max-width: 880px) {
+      .chat-shell {
+        height: 430px;
+      }
+    }
+
+    /* Turn indicator pill */
+    .turn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
       border-radius: 999px;
-      border: 1px solid rgba(76, 173, 208, 0.3);
+      background: #171411;
+      border: 1px solid #352e27;
+      font-size: 13px;
+      font-weight: 700;
+      transition: all 0.25s ease;
+    }
+
+    .turn-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      transition: all 0.25s ease;
+    }
+
+    .turn-dot.you {
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+    }
+
+    .turn-dot.them {
+      background: transparent;
+      border: 2px solid var(--pink);
+      box-shadow: 0 0 8px rgba(255, 95, 162, 0.5);
+    }
+
+    /* 4x5 Grid */
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px;
+      padding: 10px;
+      border-radius: 18px;
+      background: #1a1612;
+      border: 1px solid #2b251f;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.35);
+      direction: ltr;
+    }
+
+    /* 3D Card Flip */
+    .card-slot {
+      aspect-ratio: 1 / 1.03;
+      perspective: 900px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .card-slot.locked {
+      cursor: default;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.52s cubic-bezier(0.22, 1.32, 0.36, 1);
+      border-radius: 12px;
+    }
+
+    .card-slot:not(.flipped):not(.matched):not(.locked):hover .card-inner {
+      transform: translateY(-2px) scale(1.02);
+    }
+
+    .card-slot.flipped .card-inner,
+    .card-slot.matched .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card-back {
+      background-color: var(--card-back-base);
+      background-image:
+        repeating-linear-gradient(
+          45deg,
+          rgba(255, 255, 255, 0.055) 0,
+          rgba(255, 255, 255, 0.055) 1.5px,
+          transparent 1.5px,
+          transparent 8px
+        ),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(255, 255, 255, 0.055) 0,
+          rgba(255, 255, 255, 0.055) 1.5px,
+          transparent 1.5px,
+          transparent 8px
+        );
+      border: 1.5px solid #595047;
+      box-shadow:
+        inset 0 0 0 2px rgba(20, 17, 14, 0.45),
+        0 4px 10px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-slot:not(.flipped):not(.matched):not(.locked):hover .card-back {
+      border-color: #8f7e69;
+      box-shadow:
+        inset 0 0 0 2px rgba(20, 17, 14, 0.35),
+        0 6px 14px rgba(0, 0, 0, 0.38),
+        0 0 0 1px rgba(244, 200, 76, 0.22);
+    }
+
+    .back-diamond {
+      width: 34%;
+      height: 34%;
+      background: #171411;
+      border: 1.5px solid #4a423a;
+      transform: rotate(45deg);
+      border-radius: 3px;
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .card-front {
+      transform: rotateY(180deg);
+      background: var(--card-front-base);
+      border: 2px solid #d9d0c1;
+      box-shadow:
+        0 0 18px rgba(244, 200, 76, 0.18),
+        inset 0 0 16px rgba(244, 200, 76, 0.06);
+    }
+
+    .card-front .shape-svg {
+      width: 56%;
+      height: 56%;
+      color: var(--gold);
+      filter: drop-shadow(0 2px 6px rgba(244, 200, 76, 0.22));
+      transition: transform 0.25s ease, color 0.3s ease, filter 0.3s ease;
+    }
+
+    @keyframes mismatchShake {
+      0%, 100% { transform: rotateY(180deg) translateX(0); }
+      25% { transform: rotateY(180deg) translateX(-4px); }
+      75% { transform: rotateY(180deg) translateX(4px); }
+    }
+
+    .card-slot.mismatch .card-inner {
+      animation: mismatchShake 0.32s ease;
+    }
+
+    .card-slot.mismatch .card-front {
+      border-color: #a96959;
+    }
+
+    @keyframes matchPop {
+      0% { transform: rotateY(180deg) scale(1); }
+      45% { transform: rotateY(180deg) scale(1.07); }
+      100% { transform: rotateY(180deg) scale(1); }
+    }
+
+    .card-slot.just-matched .card-inner {
+      animation: matchPop 0.38s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    .card-slot.matched.owner-you .card-front {
+      background: var(--you-tint);
+      border: 1.5px solid #635b52;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .card-slot.matched.owner-them .card-front {
+      background: var(--them-tint);
+      border: 1.5px solid #5e5030;
+      box-shadow: inset 0 1px 0 rgba(244, 200, 76, 0.06);
+    }
+
+    .card-slot.matched .shape-svg {
+      color: var(--gold-muted);
+      filter: none;
+    }
+
+    .owner-badge {
+      position: absolute;
+      right: 7px;
+      bottom: 7px;
+      width: 17px;
+      height: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.25s ease 0.08s, transform 0.28s cubic-bezier(0.22, 1.4, 0.36, 1) 0.08s;
+      pointer-events: none;
+    }
+
+    .card-slot.matched .owner-badge {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Action buttons */
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      background: #1d1915;
+      color: var(--text-main);
+      border: 1px solid #3c342c;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .pill-btn:hover {
+      background: #28221c;
+      border-color: #54493d;
+      transform: translateY(-1px);
+    }
+
+    .pill-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .pill-btn.primary {
+      background: linear-gradient(90deg, #f4c84c 0%, #ffb74d 100%);
+      color: #1a150c;
+      border-color: #f7d46c;
+      box-shadow: 0 6px 20px rgba(244, 200, 76, 0.28);
+    }
+
+    .pill-btn.primary:hover {
+      box-shadow: 0 8px 24px rgba(244, 200, 76, 0.42);
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #181411;
+      border: 1px solid #332c24;
+      color: #cfc6b9;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      color: var(--gold);
+      border-color: #55483a;
+      background: #25201a;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: #161310;
+      border: 1px solid #312a22;
+      gap: 2px;
+    }
+
+    .mode-option {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: all 0.2s ease;
+    }
+
+    .mode-option.active {
+      background: linear-gradient(90deg, rgba(244, 200, 76, 0.22), rgba(255, 95, 162, 0.2));
+      color: var(--gold);
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Chat styling */
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scrollbar-width: thin;
+      scrollbar-color: #3f3548 transparent;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 84%;
+      animation: msgIn 0.22s ease;
+    }
+
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-row.you {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-row.them {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .msg-row.system {
+      align-self: center;
+      max-width: 95%;
+      align-items: center;
+    }
+
+    .msg-bubble {
+      padding: 8px 13px;
+      border-radius: 16px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .msg-row.you .msg-bubble {
+      background: linear-gradient(135deg, #322c24 0%, #2a241d 100%);
+      border: 1px solid rgba(244, 200, 76, 0.35);
+      color: #f8f4ee;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-row.them .msg-bubble {
+      background: linear-gradient(135deg, rgba(255, 95, 162, 0.22) 0%, rgba(114, 59, 138, 0.28) 100%);
+      border: 1px solid rgba(255, 95, 162, 0.38);
+      color: #fff3f8;
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-row.system .msg-bubble {
+      background: rgba(56, 224, 255, 0.1);
+      border: 1px solid rgba(56, 224, 255, 0.25);
+      color: #9deeff;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .msg-meta {
+      font-size: 10.5px;
+      color: #8f8498;
+      margin-top: 2px;
+      padding: 0 4px;
+    }
+
+    .emoji-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #27202d;
+      border: 1px solid #3c3245;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .emoji-btn:hover {
+      transform: translateY(-2px) scale(1.08);
+      background: #352b3e;
+      border-color: rgba(255, 95, 162, 0.45);
+    }
+
+    .chat-input {
+      flex: 1;
+      background: #141018;
+      border: 1px solid #392f42;
+      border-radius: 999px;
+      padding: 9px 14px;
+      color: #f6f2f9;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .chat-input:focus {
+      border-color: var(--pink);
+      box-shadow: 0 0 0 2px rgba(255, 95, 162, 0.16);
+    }
+
+    .send-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--pink) 0%, #c850ff 100%);
+      color: white;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(255, 95, 162, 0.35);
+      transition: transform 0.15s ease;
+    }
+
+    .send-btn:hover { transform: scale(1.06); }
+    .send-btn:active { transform: scale(0.95); }
+
+    /* Modal backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 8, 12, 0.74);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: #221d26;
+      border: 1px solid #44394d;
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      transform: translateY(10px) scale(0.97);
+      transition: transform 0.22s ease;
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    @media (max-width: 420px) {
+      .game-shell {
+        padding: 14px 12px 16px;
+        border-radius: 22px;
+      }
+      .board-grid {
+        gap: 7px;
+        padding: 8px;
+      }
+      .owner-badge {
+        width: 14px;
+        height: 14px;
+        right: 5px;
+        bottom: 5px;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="hud">
-    <span>الزمن: <strong id="time">0.0s</strong></span>
-    <span>التحكم: <strong>A / D</strong> أو <strong>الأسهم</strong> للحركة | <strong>Space / W</strong> للقفز (قفزة مزدوجة)</span>
+  <div class="bg-orb one"></div>
+  <div class="bg-orb two"></div>
+  <div class="bg-orb three"></div>
+
+  <!-- Automatic PIN Login Overlay -->
+  <div id="loginOverlay" class="modal-backdrop open" style="z-index: 100; background: radial-gradient(circle at 50% 25%, rgba(255, 95, 162, 0.2), rgba(10, 8, 12, 0.96) 60%);">
+    <div class="modal-card text-center" style="max-width: 380px; border-color: rgba(244, 200, 76, 0.35);">
+      <div class="brand-badge mb-4">
+        <svg class="w-6 h-6 text-[#ff6eb0]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <h2 class="brand-title text-[28px] leading-none">امونتي</h2>
+        <svg class="w-6 h-6 text-[#5ce6ff]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="6" width="20" height="12" rx="5"></rect>
+          <path d="M6 12h4M8 10v4"></path>
+          <circle cx="15.5" cy="11" r="1" fill="currentColor" stroke="none"></circle>
+          <circle cx="17.8" cy="13" r="1" fill="currentColor" stroke="none"></circle>
+        </svg>
+      </div>
+      <p class="text-[13.5px] text-[#c7bad1] mb-5 font-semibold">اكتب اسمك والرقم السري عشان تدخلوا سوا تلقائياً ❤️</p>
+
+      <form id="loginForm" class="space-y-3 text-right">
+        <div>
+          <label class="block text-[12px] font-bold text-[#d8cfc2] mb-2 text-center">إنت مين؟</label>
+          <div class="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="اختيار الاسم">
+            <button
+              type="button"
+              id="pickMohamedBtn"
+              data-name="محمد"
+              class="pill-btn py-2.5 text-[15px] font-extrabold border-2 transition-all"
+              style="border-color: rgba(244, 200, 76, 0.35);"
+            >
+              محمد 👑
+            </button>
+            <button
+              type="button"
+              id="pickAmontyBtn"
+              data-name="امونتي"
+              class="pill-btn py-2.5 text-[15px] font-extrabold border-2 transition-all"
+              style="border-color: rgba(255, 95, 162, 0.35);"
+            >
+              امونتي ❤️
+            </button>
+          </div>
+          <p id="nameError" class="text-[12px] text-[#ff7aa8] text-center font-bold mt-1.5 hidden">اختار اسمك الأول! 😉</p>
+        </div>
+        <div>
+          <label for="pinInput" class="block text-[12px] font-bold text-[#d8cfc2] mb-1 pr-2">الرقم السري</label>
+          <input id="pinInput" type="password" class="chat-input w-full text-center font-mono tracking-widest text-[18px]" placeholder="•••" maxlength="6" inputmode="numeric" required />
+        </div>
+        <p id="loginError" class="text-[12.5px] text-[#ff7aa8] text-center font-bold hidden">الرقم السري غلط! جرب تاني 😉</p>
+        <button type="submit" class="pill-btn primary w-full py-3 mt-2 text-[15px]">دخول</button>
+      </form>
+    </div>
   </div>
-  <canvas id="game" width="1100" height="620"></canvas>
+
+  <!-- Brand Header -->
+  <header class="relative z-10 text-center mb-5 mt-1">
+    <div class="brand-badge">
+      <svg class="w-7 h-7 text-[#ff6eb0]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+      <h1 class="brand-title text-[28px] sm:text-[32px] leading-none">امونتي</h1>
+      <svg class="w-7 h-7 text-[#5ce6ff]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="6" width="20" height="12" rx="5"></rect>
+        <path d="M6 12h4M8 10v4"></path>
+        <circle cx="15.5" cy="11" r="1" fill="currentColor" stroke="none"></circle>
+        <circle cx="17.8" cy="13" r="1" fill="currentColor" stroke="none"></circle>
+      </svg>
+    </div>
+    <p class="text-[12.5px] text-[#b9aec2] mt-2 font-semibold">تحدي الذاكرة والشات المباشر ليكم إنتو الاتنين</p>
+  </header>
+
+  <main class="app-layout">
+    <!-- Center Game Card -->
+    <section class="game-shell" aria-label="لعبة Pair Hunt">
+      <!-- Top Header Bar -->
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-full bg-[#171411] border border-[#352e27] flex items-center justify-center text-[#f4c84c] shadow-inner">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="6" width="20" height="12" rx="5"></rect>
+              <path d="M6 12h4M8 10v4"></path>
+              <circle cx="15.5" cy="11" r="1" fill="currentColor" stroke="none"></circle>
+              <circle cx="17.8" cy="13" r="1" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </div>
+          <span class="text-[16px] font-extrabold text-[#f5f0e8]">Pair Hunt</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div id="turnPill" class="turn-pill" aria-live="polite">
+            <span id="turnDot" class="turn-dot you"></span>
+            <span id="turnText">دورك</span>
+          </div>
+          <button id="muteBtn" class="icon-btn" type="button" title="كتم / تشغيل الصوت" aria-label="كتم أو تشغيل الصوت">
+            <svg id="soundOnIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="soundOffIcon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Winner Banner -->
+      <div id="resultBanner" class="hidden text-center mb-2">
+        <h2 id="resultTitle" class="text-[22px] font-extrabold text-[#f4c84c]">كسبت!</h2>
+      </div>
+
+      <!-- Scoreboard + Mode Switch -->
+      <div class="flex flex-col items-center gap-2.5 mb-3.5">
+        <div class="flex items-center justify-center gap-6 text-[15px] font-bold">
+          <div id="youScoreBox" class="flex items-center gap-2 transition-opacity">
+            <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12"></path>
+            </svg>
+            <span id="youLabel" class="text-[#f3efe9]">أنا</span>
+            <span id="youScore" class="text-white tabular-nums">0</span>
+          </div>
+
+          <div id="themScoreBox" class="flex items-center gap-2 transition-opacity opacity-80">
+            <svg class="w-3.5 h-3.5 text-[#f4c84c]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4">
+              <circle cx="12" cy="12" r="8"></circle>
+            </svg>
+            <span id="themLabel" class="text-[#f3efe9]">في الانتظار...</span>
+            <span id="themScore" class="text-[#f4c84c] tabular-nums">0</span>
+          </div>
+        </div>
+
+        <div class="mode-switch" role="group" aria-label="وضع اللعب">
+          <button id="modeFriendBtn" type="button" class="mode-option active">أونلاين (تلقائي)</button>
+          <button id="modeBotBtn" type="button" class="mode-option">ضد البوت</button>
+        </div>
+      </div>
+
+      <!-- 4x5 Game Board -->
+      <div id="board" class="board-grid" aria-label="شبكة الكروت"></div>
+
+      <!-- Clean Bottom Bar (New Game removed as requested) -->
+      <div class="flex items-center justify-center gap-3 mt-4">
+        <button id="howToBtn" type="button" class="pill-btn flex-1">
+          <svg class="w-4 h-4 text-[#d8cfc2]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span>طريقة اللعب</span>
+        </button>
+
+        <button id="againBtn" type="button" class="pill-btn primary flex-1 hidden">
+          <span>العب تاني</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Side-by-Side Live Chat Panel -->
+    <aside class="chat-shell" aria-label="شات امونتي المباشر">
+      <!-- Chat Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-[#ff5fa2]/20 border border-[#ff5fa2]/45 flex items-center justify-center text-[#ff79b4]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-[15px] font-extrabold leading-tight">شات امونتي</h2>
+            <p id="connStatus" class="text-[11px] text-[#38e0ff] font-semibold">سجل دخولك للاتصال</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Local Sender Toggle (hidden when connected online) -->
+      
+
+      <!-- Local Sender Toggle (hidden when connected online) -->
+      <div id="senderSwitchRow" style="display:none" class="flex items-center justify-between gap-2 py-2 border-b border-white/5 text-[12px]">
+        <span class="text-[#b5a9bf] font-semibold">المرسل:</span>
+        <div class="mode-switch">
+          <button id="sendAsYouBtn" type="button" class="mode-option active">أنا (×)</button>
+          <button id="sendAsThemBtn" type="button" class="mode-option">هي (○)</button>
+        </div>
+      </div>
+
+      <!-- Messages List -->
+      <div id="chatMessages" class="chat-messages"></div>
+
+      <!-- Quick Cute Emoji Reactions -->
+      <div class="flex items-center justify-between gap-1.5 py-2 border-t border-white/5">
+        <button class="emoji-btn" type="button" data-emoji="❤️">❤️</button>
+        <button class="emoji-btn" type="button" data-emoji="😍">😍</button>
+        <button class="emoji-btn" type="button" data-emoji="😂">😂</button>
+        <button class="emoji-btn" type="button" data-emoji="🔥">🔥</button>
+        <button class="emoji-btn" type="button" data-emoji="👏">👏</button>
+        <button class="emoji-btn" type="button" data-emoji="😜">😜</button>
+      </div>
+
+      <!-- Input Row -->
+      <form id="chatForm" class="flex items-center gap-2 pt-1">
+        <input id="chatInput" type="text" class="chat-input" placeholder="اكتب رسالة لطيفة..." autocomplete="off" maxlength="200" />
+        <button type="submit" class="send-btn" aria-label="إرسال">
+          <svg class="w-4 h-4 rotate-180" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+          </svg>
+        </button>
+      </form>
+    </aside>
+  </main>
+
+  <!-- How to Play Modal -->
+  <div id="howToModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="howToTitle">
+    <div class="modal-card">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="howToTitle" class="text-[18px] font-extrabold text-[#f5f0e8]">طريقة اللعب</h2>
+        <button id="closeModalBtn" class="icon-btn" type="button" aria-label="إغلاق">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <ul class="space-y-2.5 text-[14px] leading-relaxed text-[#cfc5b7] mb-5">
+        <li class="flex gap-2.5"><span class="text-[#f4c84c] font-bold">1.</span><span>في دورك اقلب <strong class="text-white">كرتين</strong> عشان تشوف الأشكال.</span></li>
+        <li class="flex gap-2.5"><span class="text-[#f4c84c] font-bold">2.</span><span>لو طلعوا شبه بعض هتاخد <strong class="text-white">نقطة</strong> بعلامتك (<strong class="text-white">×</strong> أو <strong class="text-[#f4c84c]">○</strong>) وتلعب تاني.</span></li>
+        <li class="flex gap-2.5"><span class="text-[#f4c84c] font-bold">3.</span><span>لو مختلفين يرجعوا يتقفلوا والدور يروح للطرف التاني.</span></li>
+        <li class="flex gap-2.5"><span class="text-[#f4c84c] font-bold">4.</span><span>اكتبوا إنتو الاتنين نفس الرقم السري وهتتوصلوا تلقائياً.</span></li>
+      </ul>
+      <button id="gotItBtn" type="button" class="pill-btn primary w-full">يلا نلعب</button>
+    </div>
+  </div>
 
   <script>
-    const canvas = document.getElementById("game");
-    const ctx = canvas.getContext("2d");
-    const timeEl = document.getElementById("time");
+    const SHAPES = [
+      { id: 'arrow', name: 'Up Arrow', svg: `<svg class="shape-svg" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M32 10 52 32H41v21a2 2 0 0 1-2 2H25a2 2 0 0 1-2-2V32H12L32 10Z"/></svg>` },
+      { id: 'wave', name: 'Wavy Tilde', svg: `<svg class="shape-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" aria-hidden="true"><path d="M10 35c5-11 13-13 22-3s17 8 22-3"/></svg>` },
+      { id: 'star', name: '5-Point Star', svg: `<svg class="shape-svg" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M32 8l6.9 14 15.5 2.2-11.2 10.9 2.6 15.4L32 43.2 18.2 50.5l2.6-15.4L9.6 24.2 25.1 22 32 8Z"/></svg>` },
+      { id: 'square', name: 'Square', svg: `<svg class="shape-svg" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><rect x="13" y="13" width="38" height="38" rx="4"/></svg>` },
+      { id: 'hexagon', name: 'Hexagon', svg: `<svg class="shape-svg" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><polygon points="32,8 53,20 53,44 32,56 11,44 11,20"/></svg>` },
+      { id: 'ring', name: 'Ring', svg: `<svg class="shape-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="10.5" aria-hidden="true"><circle cx="32" cy="32" r="17.5"/></svg>` },
+      { id: 'circle', name: 'Solid Circle', svg: `<svg class="shape-svg" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><circle cx="32" cy="32" r="20"/></svg>` },
+      { id: 'triangle', name: 'Triangle', svg: `<svg class="shape-svg" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M32 10 54 50a2 2 0 0 1-1.7 3H11.7A2 2 0 0 1 10 50L32 10Z"/></svg>` },
+      { id: 'plus', name: 'Plus', svg: `<svg class="shape-svg" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M24 11h16v13h13v16H40v13H24V40H11V24h13V11Z"/></svg>` },
+      { id: 'diamond', name: 'Diamond', svg: `<svg class="shape-svg" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="M32 8 56 32 32 56 8 32 32 8Z"/></svg>` }
+    ];
 
-    const keys = {};
-    window.addEventListener("keydown", e => keys[e.code] = true);
-    window.addEventListener("keyup", e => keys[e.code] = false);
+    const BADGE_YOU = `<svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
+    const BADGE_THEM = `<svg class="w-full h-full text-[#f4c84c]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.8"><circle cx="12" cy="12" r="8"/></svg>`;
 
-    let player, platforms, startTime, gameOver, jumpPressed;
-
-    function resetGame() {
-      player = {
-        x: 530,
-        y: 120,
-        r: 20,          // نصف قطر الشخصية
-        vx: 0,
-        vy: 0,
-        jumpsLeft: 2,
-        facing: 1,      // 1 يمين، -1 شمال
-        scaleX: 1,      // للتمدد والانضغاط (Squash & Stretch)
-        scaleY: 1,
-        color: "#4cadd0"
-      };
-
-      platforms = [];
-      const cols = 8, rows = 4;
-      const startX = 95, startY = 230, gapX = 118, gapY = 92;
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          // إزاحة بسيطة بين الصفوف لتسهيل القفز العمودي
-          const offsetX = (r % 2 === 1) ? 25 : 0;
-          platforms.push({
-            x: startX + c * gapX + offsetX,
-            y: startY + r * gapY,
-            w: 92,
-            h: 16,
-            touched: false,
-            timer: 0,
-            maxTimer: 1.25,
-            gone: false
-          });
+    const Sound = {
+      ctx: null,
+      muted: false,
+      ensure() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
         }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      tone(freq, duration, type = 'sine', gainPeak = 0.08, delay = 0, freqEnd = null) {
+        if (this.muted) return;
+        this.ensure();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (freqEnd !== null) osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      },
+      flip() { this.tone(360, 0.075, 'triangle', 0.055, 0, 520); },
+      match() {
+        this.tone(523.25, 0.16, 'sine', 0.075, 0);
+        this.tone(659.25, 0.18, 'sine', 0.075, 0.07);
+        this.tone(783.99, 0.24, 'triangle', 0.06, 0.14);
+      },
+      mismatch() {
+        this.tone(240, 0.13, 'triangle', 0.05, 0, 175);
+        this.tone(185, 0.16, 'sine', 0.04, 0.08, 145);
+      },
+      win() {
+        this.tone(523.25, 0.18, 'triangle', 0.07, 0);
+        this.tone(659.25, 0.18, 'triangle', 0.07, 0.1);
+        this.tone(783.99, 0.2, 'triangle', 0.075, 0.2);
+        this.tone(1046.5, 0.38, 'sine', 0.085, 0.32);
+      },
+      chat() {
+        this.tone(740, 0.09, 'sine', 0.055, 0, 980);
+      }
+    };
+
+    // Elements
+    const loginOverlay = document.getElementById('loginOverlay');
+    const loginForm = document.getElementById('loginForm');
+    const pickMohamedBtn = document.getElementById('pickMohamedBtn');
+    const pickAmontyBtn = document.getElementById('pickAmontyBtn');
+    const nameError = document.getElementById('nameError');
+    const pinInput = document.getElementById('pinInput');
+    const loginError = document.getElementById('loginError');
+    const youLabel = document.getElementById('youLabel');
+
+    const boardEl = document.getElementById('board');
+    const youScoreEl = document.getElementById('youScore');
+    const themScoreEl = document.getElementById('themScore');
+    const youScoreBox = document.getElementById('youScoreBox');
+    const themScoreBox = document.getElementById('themScoreBox');
+    const themLabel = document.getElementById('themLabel');
+    const turnPill = document.getElementById('turnPill');
+    const turnDot = document.getElementById('turnDot');
+    const turnText = document.getElementById('turnText');
+    const resultBanner = document.getElementById('resultBanner');
+    const resultTitle = document.getElementById('resultTitle');
+    const againBtn = document.getElementById('againBtn');
+    const modeFriendBtn = document.getElementById('modeFriendBtn');
+    const modeBotBtn = document.getElementById('modeBotBtn');
+    const muteBtn = document.getElementById('muteBtn');
+    const soundOnIcon = document.getElementById('soundOnIcon');
+    const soundOffIcon = document.getElementById('soundOffIcon');
+    const howToBtn = document.getElementById('howToBtn');
+    const howToModal = document.getElementById('howToModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const gotItBtn = document.getElementById('gotItBtn');
+
+    // Chat elements
+    const chatMessages = document.getElementById('chatMessages');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const sendAsYouBtn = document.getElementById('sendAsYouBtn');
+    const sendAsThemBtn = document.getElementById('sendAsThemBtn');
+    const senderSwitchRow = document.getElementById('senderSwitchRow');
+    const connStatus = document.getElementById('connStatus');
+
+    // Online modal elements
+    const onlineModalBtn = document.getElementById('onlineModalBtn');
+    const onlineModal = document.getElementById('onlineModal');
+    const closeOnlineBtn = document.getElementById('closeOnlineBtn');
+    const createRoomBtn = document.getElementById('createRoomBtn');
+    const copyCodeBtn = document.getElementById('copyCodeBtn');
+    const myRoomCodeText = document.getElementById('myRoomCodeText');
+    const joinCodeInput = document.getElementById('joinCodeInput');
+    const joinRoomBtn = document.getElementById('joinRoomBtn');
+    const onlineError = document.getElementById('onlineError');
+
+    // State
+    let mode = 'friend'; // 'friend' | 'bot'
+    let cards = [];
+    let flippedIndices = [];
+    let currentPlayer = 'you';
+    let scores = { you: 0, them: 0 };
+    let lockBoard = false;
+    let gameOver = false;
+    let botMemory = new Map();
+    let timers = [];
+    let localSender = 'you';
+
+    // Online PeerJS state
+    let peer = null;
+    let conn = null;
+    let isOnline = false;
+    let myRole = 'you'; // host='you', guest='them'
+    let myName = localStorage.getItem('amonty_player_name') || '';
+    let selectedName = (myName === 'محمد' || myName === 'امونتي') ? myName : '';
+    let partnerName = 'في الانتظار...';
+    let HOST_PEER_ID = '';
+
+    function updateNameButtons() {
+      const isM = selectedName === 'محمد';
+      const isA = selectedName === 'امونتي';
+
+      pickMohamedBtn.style.background = isM
+        ? 'linear-gradient(135deg, rgba(244, 200, 76, 0.28), rgba(255, 183, 77, 0.18))'
+        : '#1d1915';
+      pickMohamedBtn.style.borderColor = isM ? '#f4c84c' : 'rgba(244, 200, 76, 0.25)';
+      pickMohamedBtn.style.color = isM ? '#f4c84c' : '#cfc5b7';
+      pickMohamedBtn.style.boxShadow = isM ? '0 0 18px rgba(244, 200, 76, 0.35)' : 'none';
+
+      pickAmontyBtn.style.background = isA
+        ? 'linear-gradient(135deg, rgba(255, 95, 162, 0.3), rgba(200, 80, 255, 0.2))'
+        : '#1d1915';
+      pickAmontyBtn.style.borderColor = isA ? '#ff5fa2' : 'rgba(255, 95, 162, 0.25)';
+      pickAmontyBtn.style.color = isA ? '#ff8ec0' : '#cfc5b7';
+      pickAmontyBtn.style.boxShadow = isA ? '0 0 18px rgba(255, 95, 162, 0.35)' : 'none';
+    }
+
+    pickMohamedBtn.addEventListener('click', () => {
+      selectedName = 'محمد';
+      nameError.classList.add('hidden');
+      updateNameButtons();
+    });
+
+    pickAmontyBtn.addEventListener('click', () => {
+      selectedName = 'امونتي';
+      nameError.classList.add('hidden');
+      updateNameButtons();
+    });
+
+    updateNameButtons();
+
+    const BOT_REPLIES = ['😂', 'حلوة دي!', 'دوري جاي 😜', '❤️'];
+    let remoteQueue = [];
+    let retryTimer = null;
+    function schedule(fn, ms) { timers.push(setTimeout(fn, ms)); }
+    function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+    function shuffle(list) {
+      const arr = [...list];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+    function retryLater() {
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => { if (!isOnline && mode === 'friend') autoConnectByPin(); }, 4000);
+    }
+    setInterval(() => {
+      if (!lockBoard && !gameOver && remoteQueue.length) handleCardClick(remoteQueue.shift(), true);
+    }, 100);
+
+    function formatTime() {
+      const d = new Date();
+      return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function addMessage(sender, text, isRemote = false) {
+      const row = document.createElement('div');
+      row.className = 'msg-row ' + (isOnline && sender !== 'system' ? (sender === myRole ? 'you' : 'them') : sender);
+      const bubble = document.createElement('div');
+      bubble.className = 'msg-bubble';
+      bubble.textContent = text;
+      row.appendChild(bubble);
+
+      if (sender !== 'system') {
+        const meta = document.createElement('div');
+        meta.className = 'msg-meta';
+        let label = sender === 'you' ? (myName || 'أنا') : (mode === 'bot' ? 'البوت' : (partnerName || 'الشريك'));
+        if (isOnline) {
+          label = sender === myRole ? myName : partnerName;
+        }
+        meta.textContent = `${label} • ${formatTime()}`;
+        row.appendChild(meta);
+        if (isRemote || (!isOnline && sender === 'them')) Sound.chat();
       }
 
-      startTime = performance.now();
+      chatMessages.appendChild(row);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function rememberCard(index) {
+      const card = cards[index];
+      if (!card || card.matched) return;
+      if (!botMemory.has(card.shapeId)) botMemory.set(card.shapeId, new Set());
+      botMemory.get(card.shapeId).add(index);
+    }
+
+    function initGame(customOrder = null) {
+      clearTimers();
+      flippedIndices = [];
+      currentPlayer = 'you';
+      scores = { you: 0, them: 0 };
+      lockBoard = false;
       gameOver = false;
-      jumpPressed = false;
-    }
+      botMemory = new Map();
 
-    let lastFrame = performance.now();
-    resetGame();
-
-    function update(dt) {
-      if (gameOver) return;
-
-      const elapsed = (performance.now() - startTime) / 1000;
-      timeEl.textContent = elapsed.toFixed(1) + "s";
-
-      const moveLeft = keys["ArrowLeft"] || keys["KeyA"];
-      const moveRight = keys["ArrowRight"] || keys["KeyD"];
-      const jumpKey = keys["Space"] || keys["ArrowUp"] || keys["KeyW"];
-
-      const speed = 320;
-      if (moveLeft && !moveRight) {
-        player.vx = -speed;
-        player.facing = -1;
-      } else if (moveRight && !moveLeft) {
-        player.vx = speed;
-        player.facing = 1;
+      remoteQueue = [];
+      let orderedShapes;
+      if (customOrder && Array.isArray(customOrder)) {
+        orderedShapes = customOrder.map(id => SHAPES.find(s => s.id === id));
       } else {
-        player.vx *= Math.pow(0.001, dt);
+        orderedShapes = shuffle([...SHAPES, ...SHAPES]);
       }
 
-      if (jumpKey && !jumpPressed && player.jumpsLeft > 0) {
-        player.vy = -480;
-        player.jumpsLeft--;
-        jumpPressed = true;
-        // تأثير التمدد العمودي عند القفز
-        player.scaleX = 0.78;
-        player.scaleY = 1.28;
-      }
-      if (!jumpKey) jumpPressed = false;
+      cards = orderedShapes.map((shape, index) => ({
+        index,
+        shapeId: shape.id,
+        name: shape.name,
+        svg: shape.svg,
+        flipped: false,
+        matched: false,
+        owner: null
+      }));
 
-      // الجاذبية
-      player.vy += 1200 * dt;
-      player.x += player.vx * dt;
-      player.y += player.vy * dt;
+      resultBanner.classList.add('hidden');
+      turnPill.classList.remove('hidden');
+      againBtn.classList.add('hidden');
+      youLabel.textContent = isOnline ? (myRole === 'you' ? myName : partnerName) : (myName || 'أنا');
+      themLabel.textContent = mode === 'bot' ? 'البوت' : (isOnline ? (myRole === 'them' ? myName : partnerName) : partnerName);
 
-      // عودة شكل الكركتر لوضعه الطبيعي بسلاسة
-      player.scaleX += (1 - player.scaleX) * 12 * dt;
-      player.scaleY += (1 - player.scaleY) * 12 * dt;
+      renderBoard();
+      updateHUD();
 
-      // حدود الحلبة الجانبية
-      if (player.x - player.r < 0) player.x = player.r;
-      if (player.x + player.r > canvas.width) player.x = canvas.width - player.r;
-
-      // التصادم مع المنصات
-      for (const p of platforms) {
-        if (p.gone) continue;
-
-        if (p.touched) {
-          p.timer += dt;
-          if (p.timer >= p.maxTimer) p.gone = true;
-        }
-
-        const withinX = player.x + player.r * 0.75 > p.x && player.x - player.r * 0.75 < p.x + p.w;
-        const landing = player.vy >= 0 &&
-                        player.y + player.r >= p.y &&
-                        player.y + player.r <= p.y + p.h + player.vy * dt + 5;
-
-        if (withinX && landing) {
-          // تأثير الانضغاط عند الهبوط
-          if (player.vy > 180) {
-            player.scaleX = 1.3;
-            player.scaleY = 0.72;
-          }
-          player.y = p.y - player.r;
-          player.vy = 0;
-          player.jumpsLeft = 2;
-          p.touched = true;
-        }
-      }
-
-      if (player.y - player.r > canvas.height + 50) {
-        gameOver = true;
-        setTimeout(resetGame, 900);
+      if (isOnline && myRole === 'you' && !customOrder) {
+        sendNet({ type: 'init', order: cards.map(c => c.shapeId) });
       }
     }
 
-    function drawGoober(p) {
-      ctx.save();
-      // نقل نقطة الرسم لأسفل الشخصية عشان التمدد والانضغاط يكون من الأرضية
-      ctx.translate(p.x, p.y + p.r);
-      ctx.scale(p.scaleX, p.scaleY);
-      ctx.translate(0, -p.r);
-
-      // الجسم الرئيسي (شكل Goober دائرى ناعم)
-      ctx.beginPath();
-      ctx.arc(0, 0, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = p.color;
-      ctx.fill();
-
-      // إطار خارجي أنيق ولمعة خفيفة
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#ffffff";
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(-p.r * 0.3, -p.r * 0.35, p.r * 0.25, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
-      ctx.fill();
-
-      // العيون (تتحرك حسب اتجاه النظر)
-      const eyeOffsetX = p.facing * 5;
-      const eyeOffsetY = Math.max(-3, Math.min(3, p.vy * 0.008));
-
-      // العين اليسرى
-      ctx.fillStyle = "#fff";
-      ctx.beginPath();
-      ctx.arc(-5 + eyeOffsetX, -3 + eyeOffsetY, 5.2, 0, Math.PI * 2);
-      ctx.arc(6 + eyeOffsetX, -3 + eyeOffsetY, 5.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // بؤبؤ العين
-      ctx.fillStyle = "#0b0f17";
-      ctx.beginPath();
-      ctx.arc(-4.5 + eyeOffsetX + p.facing * 1.5, -3 + eyeOffsetY, 2.5, 0, Math.PI * 2);
-      ctx.arc(6.5 + eyeOffsetX + p.facing * 1.5, -3 + eyeOffsetY, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
+    function renderBoard() {
+      boardEl.innerHTML = '';
+      cards.forEach((card, index) => {
+        const slot = document.createElement('button');
+        slot.type = 'button';
+        slot.className = 'card-slot';
+        slot.dataset.index = String(index);
+        slot.setAttribute('aria-label', `Card ${index + 1}`);
+        slot.innerHTML = `
+          <div class="card-inner">
+            <div class="card-face card-back"><div class="back-diamond"></div></div>
+            <div class="card-face card-front">${card.svg}<span class="owner-badge"></span></div>
+          </div>
+        `;
+        slot.addEventListener('click', () => handleCardClick(index));
+        boardEl.appendChild(slot);
+      });
     }
 
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    function getSlot(index) {
+      return boardEl.children[index];
+    }
 
-      // رسم المنصات بحواف دائرية
-      for (const p of platforms) {
-        if (p.gone) continue;
-        let ratio = p.touched ? Math.max(0, 1 - p.timer / p.maxTimer) : 1;
-
-        ctx.fillStyle = p.touched
-          ? `rgba(255, 107, 91, ${0.35 + 0.65 * ratio})`
-          : "#25364d";
-        ctx.beginPath();
-        ctx.roundRect(p.x, p.y, p.w, p.h, 8);
-        ctx.fill();
-
-        if (p.touched) {
-          ctx.fillStyle = "#ff6b5b";
-          ctx.beginPath();
-          ctx.roundRect(p.x, p.y + p.h - 4, p.w * ratio, 4, 4);
-          ctx.fill();
-        }
-      }
-
-      // رسم الكركتر
-      drawGoober(player);
+    function updateHUD() {
+      youScoreEl.textContent = String(scores.you);
+      themScoreEl.textContent = String(scores.them);
 
       if (gameOver) {
-        ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 32px system-ui";
-        ctx.textAlign = "center";
-        ctx.fillText("سقطت! جولة جديدة...", canvas.width / 2, canvas.height / 2);
+        youScoreBox.style.opacity = '1';
+        themScoreBox.style.opacity = '1';
+        return;
+      }
+
+      if (currentPlayer === 'you') {
+        turnDot.className = 'turn-dot you';
+        const hostName = isOnline ? (myRole === 'you' ? myName : partnerName) : (myName || 'أنا');
+        turnText.textContent = isOnline ? (myRole === 'you' ? `دورك يا ${myName}` : `دور ${hostName}`) : `دور ${hostName}`;
+        youScoreBox.style.opacity = '1';
+        themScoreBox.style.opacity = '0.72';
+      } else {
+        turnDot.className = 'turn-dot them';
+        const guestName = isOnline ? (myRole === 'them' ? myName : partnerName) : (mode === 'bot' ? 'البوت' : partnerName);
+        turnText.textContent = isOnline
+          ? (myRole === 'them' ? `دورك يا ${myName}` : `دور ${guestName}`)
+          : (mode === 'bot' ? 'دور البوت' : `دور ${guestName}`);
+        youScoreBox.style.opacity = '0.72';
+        themScoreBox.style.opacity = '1';
+      }
+      if (mode === 'friend' && !isOnline) turnText.textContent = 'مستنيين الطرف التاني';
+    }
+
+    function handleCardClick(index, isRemoteOrBot = false) {
+      if (lockBoard || gameOver) return;
+      if (mode === 'friend' && !isOnline && !isRemoteOrBot) return;
+      if (isOnline && !isRemoteOrBot && currentPlayer !== myRole) return;
+      if (!isOnline && mode === 'bot' && currentPlayer === 'them' && !isRemoteOrBot) return;
+
+      const card = cards[index];
+      if (!card || card.flipped || card.matched) return;
+
+      flipCard(index);
+      if (isOnline && !isRemoteOrBot) {
+        sendNet({ type: 'flip', index });
+      }
+
+      if (flippedIndices.length === 2) {
+        evaluateTurn();
       }
     }
 
-    function loop(now) {
-      const dt = Math.min(0.05, (now - lastFrame) / 1000);
-      lastFrame = now;
-      update(dt);
-      draw();
-      requestAnimationFrame(loop);
+    function flipCard(index) {
+      const card = cards[index];
+      card.flipped = true;
+      flippedIndices.push(index);
+      rememberCard(index);
+
+      const slot = getSlot(index);
+      if (slot) {
+        slot.classList.add('flipped', 'locked');
+        slot.setAttribute('aria-label', card.name);
+      }
+      Sound.flip();
     }
 
-    requestAnimationFrame(loop);
+    function evaluateTurn() {
+      lockBoard = true;
+      const [i1, i2] = flippedIndices;
+      const c1 = cards[i1];
+      const c2 = cards[i2];
+
+      if (c1.shapeId === c2.shapeId) {
+        c1.matched = true;
+        c2.matched = true;
+        c1.owner = currentPlayer;
+        c2.owner = currentPlayer;
+        scores[currentPlayer] += 1;
+        botMemory.delete(c1.shapeId);
+
+        schedule(() => {
+          [i1, i2].forEach(idx => {
+            const slot = getSlot(idx);
+            if (!slot) return;
+            slot.classList.add('matched', `owner-${currentPlayer}`, 'just-matched');
+            const badge = slot.querySelector('.owner-badge');
+            if (badge) badge.innerHTML = currentPlayer === 'you' ? BADGE_YOU : BADGE_THEM;
+          });
+          Sound.match();
+          flippedIndices = [];
+          updateHUD();
+
+          if (scores.you + scores.them === SHAPES.length) {
+            finishGame();
+            return;
+          }
+
+          lockBoard = false;
+          if (!isOnline && mode === 'bot' && currentPlayer === 'them') {
+            schedule(botTakeTurn, 620);
+          }
+        }, 260);
+      } else {
+        schedule(() => {
+          const s1 = getSlot(i1);
+          const s2 = getSlot(i2);
+          if (s1) s1.classList.add('mismatch');
+          if (s2) s2.classList.add('mismatch');
+          Sound.mismatch();
+        }, 280);
+
+        schedule(() => {
+          [i1, i2].forEach(idx => {
+            cards[idx].flipped = false;
+            const slot = getSlot(idx);
+            if (!slot) return;
+            slot.classList.remove('flipped', 'locked', 'mismatch');
+            slot.setAttribute('aria-label', `Card ${idx + 1}`);
+          });
+          flippedIndices = [];
+          currentPlayer = currentPlayer === 'you' ? 'them' : 'you';
+          updateHUD();
+          lockBoard = false;
+
+          if (!isOnline && mode === 'bot' && currentPlayer === 'them') {
+            schedule(botTakeTurn, 520);
+          }
+        }, 880);
+      }
+    }
+
+    function botTakeTurn() {
+      if (gameOver || lockBoard || currentPlayer !== 'them' || isOnline) return;
+      const available = cards.map((c, idx) => (!c.matched && !c.flipped ? idx : -1)).filter(i => i !== -1);
+      if (available.length < 2) return;
+
+      for (const [, set] of botMemory.entries()) {
+        const list = [...set].filter(idx => !cards[idx].matched && !cards[idx].flipped);
+        if (list.length >= 2) {
+          handleCardClick(list[0], true);
+          schedule(() => handleCardClick(list[1], true), 520);
+          return;
+        }
+      }
+
+      const seenSet = new Set();
+      for (const set of botMemory.values()) set.forEach(idx => seenSet.add(idx));
+      const unseen = available.filter(idx => !seenSet.has(idx));
+      const pool = unseen.length > 0 ? unseen : available;
+      const firstIdx = pool[Math.floor(Math.random() * pool.length)];
+      handleCardClick(firstIdx, true);
+
+      schedule(() => {
+        if (gameOver || currentPlayer !== 'them') return;
+        const known = botMemory.get(cards[firstIdx].shapeId);
+        let secondIdx = null;
+        if (known) {
+          const mates = [...known].filter(idx => idx !== firstIdx && !cards[idx].matched && !cards[idx].flipped);
+          if (mates.length > 0) secondIdx = mates[0];
+        }
+        if (secondIdx === null) {
+          const rem = available.filter(idx => idx !== firstIdx);
+          const remUnseen = rem.filter(idx => !seenSet.has(idx));
+          const pool2 = remUnseen.length > 0 ? remUnseen : rem;
+          secondIdx = pool2[Math.floor(Math.random() * pool2.length)];
+        }
+        handleCardClick(secondIdx, true);
+      }, 540);
+    }
+
+    function finishGame() {
+      gameOver = true;
+      lockBoard = true;
+      turnPill.classList.add('hidden');
+      resultBanner.classList.remove('hidden');
+      againBtn.classList.remove('hidden');
+
+      if (scores.you > scores.them) {
+        const winnerName = isOnline ? (myRole === 'you' ? myName : partnerName) : (myName || 'أنا');
+        resultTitle.textContent = `${winnerName} ${winnerName === 'امونتي' ? 'كسبت' : 'كسب'}! 🎉`;
+      } else if (scores.them > scores.you) {
+        const winnerName = mode === 'bot' ? 'البوت' : (isOnline ? (myRole === 'them' ? myName : partnerName) : partnerName);
+        resultTitle.textContent = mode === 'bot'
+          ? 'البوت كسب المرة دي 🤖'
+          : `${winnerName} ${winnerName === 'امونتي' ? 'كسبت' : 'كسب'}! 🎉`;
+      } else {
+        resultTitle.textContent = 'تعادل! ❤️';
+      }
+      updateHUD();
+      Sound.win();
+    }
+
+    // Automatic PIN-Based PeerJS Logic
+    function sendNet(data) {
+      if (conn && conn.open) {
+        conn.send(data);
+      }
+    }
+
+    function bindConnection(c) {
+      conn = c;
+      isOnline = true;
+      mode = 'friend';
+      modeFriendBtn.classList.add('active');
+      modeBotBtn.classList.remove('active');
+      senderSwitchRow.classList.add('hidden');
+      connStatus.textContent = 'متصل أونلاين الآن ●';
+      connStatus.style.color = '#4dffb5';
+
+      // Share name immediately
+      c.on('open', () => {
+        sendNet({ type: 'hello', name: myName });
+      });
+      if (c.open) {
+        sendNet({ type: 'hello', name: myName });
+      }
+
+      conn.on('data', (data) => {
+        if (!data || !data.type) return;
+        if (data.type === 'hello') {
+          partnerName = data.name || 'الشريك';
+          connStatus.textContent = `متصل مع ${partnerName} ●`;
+          youLabel.textContent = myRole === 'you' ? myName : partnerName;
+          themLabel.textContent = myRole === 'them' ? myName : partnerName;
+          addMessage('system', `${partnerName} دخل اللعبة! يلا نبدأ ❤️`);
+          if (myRole === 'you') {
+            initGame();
+          } else {
+            updateHUD();
+          }
+        } else if (data.type === 'init') {
+          initGame(data.order);
+        } else if (data.type === 'flip') {
+          remoteQueue.push(data.index);
+        } else if (data.type === 'chat') {
+          const senderKey = myRole === 'you' ? 'them' : 'you';
+          addMessage(senderKey, data.text, true);
+        } else if (data.type === 'again') {
+          initGame(data.order);
+        }
+      });
+
+      c.on('close', () => {
+        if (conn !== c) return;
+        isOnline = false;
+        conn = null;
+        partnerName = 'في الانتظار...';
+        connStatus.textContent = 'انقطع الاتصال • في انتظار الرجوع...';
+        connStatus.style.color = '#ff85b3';
+        addMessage('system', 'الطرف التاني خرج مؤقتاً');
+        if (myRole === 'them') retryLater();
+        updateHUD();
+      });
+    }
+
+    function autoConnectByPin() {
+      if (peer) peer.destroy();
+      myRole = 'you';
+      connStatus.textContent = 'جاري الاتصال التلقائي...';
+      connStatus.style.color = '#38e0ff';
+
+      // Try becoming the Host with the deterministic PIN peer ID
+      peer = new Peer(HOST_PEER_ID);
+
+      peer.on('open', () => {
+        myRole = 'you';
+        connStatus.textContent = 'في انتظار الشريك يدخل...';
+        addMessage('system', `أهلاً يا ${myName}! في انتظار دخول الطرف التاني بالرقم السري ❤️`);
+        updateHUD();
+      });
+
+      peer.on('connection', (c) => {
+        bindConnection(c);
+      });
+
+      peer.on('error', (err) => {
+        if (err.type === 'unavailable-id') {
+          // Host already exists -> automatically join as Guest
+          peer.destroy();
+          myRole = 'them';
+          peer = new Peer();
+          peer.on('open', () => {
+            connStatus.textContent = 'لقينا شريكك! جاري الانضمام...';
+            const c = peer.connect(HOST_PEER_ID);
+            bindConnection(c);
+          });
+          peer.on('error', () => {
+            connStatus.textContent = 'بنحاول نتصل تاني...';
+            retryLater();
+            connStatus.style.color = '#ff85b3';
+          });
+        } else {
+          connStatus.textContent = 'خطأ في الاتصال بالإنترنت';
+          connStatus.style.color = '#ff85b3';
+        }
+      });
+    }
+
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const enteredPin = pinInput.value.trim();
+
+      if (!selectedName) {
+        nameError.classList.remove('hidden');
+        return;
+      }
+      nameError.classList.add('hidden');
+
+      if (enteredPin !== '123') {
+        loginError.classList.remove('hidden');
+        pinInput.focus();
+        return;
+      }
+
+      loginError.classList.add('hidden');
+      HOST_PEER_ID = 'amonty-8c39eb01264097a493050489-host';
+      myName = selectedName;
+      localStorage.setItem('amonty_player_name', myName);
+      loginOverlay.classList.remove('open');
+      youLabel.textContent = myName;
+      autoConnectByPin();
+    });
+
+    // Chat submission
+    function sendChatMessage(text) {
+      const clean = text.trim();
+      if (!clean) return;
+
+      if (isOnline) {
+        addMessage(myRole, clean, false);
+        sendNet({ type: 'chat', text: clean });
+      } else {
+        addMessage(localSender, clean, false);
+        if (mode === 'bot' && localSender === 'you') {
+          schedule(() => {
+            const reply = BOT_REPLIES[Math.floor(Math.random() * BOT_REPLIES.length)];
+            addMessage('them', reply, true);
+          }, 700);
+        }
+      }
+      chatInput.value = '';
+    }
+
+    // Events
+    againBtn.addEventListener('click', () => {
+      Sound.flip();
+      initGame();
+      if (isOnline) {
+        sendNet({ type: 'again', order: cards.map(c => c.shapeId) });
+      }
+    });
+
+    modeFriendBtn.addEventListener('click', () => {
+      if (mode === 'friend') return;
+      mode = 'friend';
+      modeFriendBtn.classList.add('active');
+      modeBotBtn.classList.remove('active');
+      initGame();
+      if (myName && HOST_PEER_ID && !(myRole === 'you' && peer && !peer.destroyed)) autoConnectByPin();
+    });
+
+    modeBotBtn.addEventListener('click', () => {
+      if (mode === 'bot') return;
+      mode = 'bot';
+      if (conn) conn.close();
+      modeBotBtn.classList.add('active');
+      modeFriendBtn.classList.remove('active');
+      initGame();
+    });
+
+    sendAsYouBtn.addEventListener('click', () => {
+      localSender = 'you';
+      sendAsYouBtn.classList.add('active');
+      sendAsThemBtn.classList.remove('active');
+    });
+
+    sendAsThemBtn.addEventListener('click', () => {
+      localSender = 'them';
+      sendAsThemBtn.classList.add('active');
+      sendAsYouBtn.classList.remove('active');
+    });
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendChatMessage(chatInput.value);
+    });
+
+    document.querySelectorAll('.emoji-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sendChatMessage(btn.dataset.emoji);
+      });
+    });
+
+    muteBtn.addEventListener('click', () => {
+      Sound.muted = !Sound.muted;
+      soundOnIcon.classList.toggle('hidden', Sound.muted);
+      soundOffIcon.classList.toggle('hidden', !Sound.muted);
+    });
+
+    howToBtn.addEventListener('click', () => howToModal.classList.add('open'));
+    closeModalBtn.addEventListener('click', () => howToModal.classList.remove('open'));
+    gotItBtn.addEventListener('click', () => howToModal.classList.remove('open'));
+    howToModal.addEventListener('click', (e) => { if (e.target === howToModal) howToModal.classList.remove('open'); });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        howToModal.classList.remove('open');
+      }
+    });
+
+    // Boot
+    initGame();
   </script>
 </body>
 </html>
